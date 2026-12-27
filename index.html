@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>FCI UTM Portoviejo - Réplica 3D Escaleras Realistas</title>
+  <style>
+    body { margin: 0; overflow: hidden; background: #b8dcfa; font-family: 'Segoe UI', Arial, sans-serif; }
+    .panel-plegable {
+      position: absolute; top: 12px;
+      background: rgba(14, 24, 20, 0.92); color: #fff;
+      border-radius: 10px; font-size: 12px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.32);
+      overflow: hidden;
+    }
+    #panel-izq { left: 12px; width: 255px; border-left: 4px solid #2e8b57; }
+    #panel-izq.colapsado { width: auto; }
+    #controles-wrap { right: 12px; width: 210px; border-right: 4px solid #2e8b57; }
+    #controles-wrap.colapsado { width: auto; }
+
+    .cabecera-panel {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 12px; cursor: pointer; user-select: none;
+      background: rgba(24, 48, 38, 0.95); font-weight: bold; font-size: 12.5px;
+      color: #a6f0c6;
+    }
+    .cabecera-panel:hover { background: #2e8b57; color: #fff; }
+    .flecha { font-size: 11px; opacity: 0.95; }
+
+    .cuerpo-panel { padding: 10px 12px 12px; max-height: 82vh; overflow-y: auto; }
+    .colapsado .cuerpo-panel { display: none; }
+
+    .grupo-btn { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+    .deco-lista { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+    .deco-item { display: flex; align-items: center; gap: 6px; font-size: 11.5px; cursor: pointer; }
+    select {
+      width: 100%; background: rgba(24, 48, 38, 0.92); color: #fff;
+      border: 1px solid #59b882; border-radius: 6px; padding: 5px 8px;
+      font-size: 11.5px; margin-bottom: 6px;
+    }
+    #controles { display: flex; flex-direction: column; gap: 6px; }
+    button {
+      background: rgba(24, 48, 38, 0.92); color: #fff;
+      border: 1px solid #59b882; border-radius: 6px;
+      padding: 6px 10px; font-size: 11.5px; cursor: pointer;
+    }
+    button:hover { background: #2e8b57; }
+    button.activo { background: #2e8b57; font-weight: bold; box-shadow: 0 0 0 1px #a6f0c6; }
+  </style>
+</head>
+<body>
+  <div id="panel-izq" class="panel-plegable colapsado">
+    <div class="cabecera-panel" onclick="togglePanel('panel-izq', 'flecha-izq')">
+      <span class="flecha" id="flecha-izq">▸</span>
+      <span>FCI - UTM</span>
+      <span class="flecha">▾</span>
+    </div>
+    <div class="cuerpo-panel">
+      <div style="opacity:0.85; margin-bottom:8px;">
+        - Clic izq: Rotar | Rueda: Zoom | Clic der: Mover
+      </div>
+      <b>Modo de Paredes</b>
+      <div class="grupo-btn">
+        <button id="btnAbierto" class="activo" onclick="setModoPared('abierto')">Trasera Abierta</button>
+        <button id="btnCerrado" onclick="setModoPared('cerrado')">Todo Cerrado + A/C</button>
+      </div>
+      <b>Capas por Piso</b>
+      <div class="grupo-btn">
+        <button id="btnTodo" class="activo" onclick="setCapaPiso('todo')">Todo</button>
+        <button id="btnP3" onclick="setCapaPiso(3)">Piso 3</button>
+        <button id="btnP2" onclick="setCapaPiso(2)">Piso 2</button>
+        <button id="btnP1" onclick="setCapaPiso(1)">Piso 1</button>
+      </div>
+      <b>Personas 3D (12 fijas)</b>
+      <select id="selModoPersonas">
+        <option value="random">Random (Cabaña + Bancas + Caminando)</option>
+        <option value="cabana">Sentadas en la Cabaña</option>
+        <option value="bancas">Sentadas en Techitos / Bancas</option>
+        <option value="paradas">Caminando por veredas</option>
+        <option value="ninguna">Ocultar personas</option>
+      </select>
+      <div class="grupo-btn">
+        <button onclick="generarPersonas()">Regenerar Personas</button>
+      </div>
+      <b>Decoración Externa</b>
+      <div class="grupo-btn" style="margin-bottom:6px;">
+        <button onclick="setTodasDeco(true)">Todo Extra</button>
+        <button onclick="setTodasDeco(false)">Nada Extra</button>
+      </div>
+      <div class="deco-lista">
+        <label class="deco-item"><input type="checkbox" data-deco="turing" checked onchange="toggleDeco(this)"> Estatua Alan Turing</label>
+        <label class="deco-item"><input type="checkbox" data-deco="cabana" checked onchange="toggleDeco(this)"> Cabaña Troncos + Mesas</label>
+        <label class="deco-item"><input type="checkbox" data-deco="jardineras" checked onchange="toggleDeco(this)"> Jardineras Cemento</label>
+        <label class="deco-item"><input type="checkbox" data-deco="techitos" checked onchange="toggleDeco(this)"> Techitos / Bancas Cursos</label>
+        <label class="deco-item"><input type="checkbox" data-deco="amarillos" checked onchange="toggleDeco(this)"> Asientos Amarillos + Carga</label>
+        <label class="deco-item"><input type="checkbox" data-deco="lucesCamaras" checked onchange="toggleDeco(this)"> Faroles, Luces y Cámaras</label>
+        <label class="deco-item"><input type="checkbox" data-deco="muroTrasero" checked onchange="toggleDeco(this)"> Muro Trasero Gris</label>
+        <label class="deco-item"><input type="checkbox" data-deco="carretera" checked onchange="toggleDeco(this)"> Carretera + Carros + Motos</label>
+      </div>
+      <div class="grupo-btn" style="margin-bottom:0;">
+        <button onclick="toggleEtiquetas()">Etiquetas</button>
+        <button onclick="tomarCaptura()">📸 Tomar Captura (PNG)</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="controles-wrap" class="panel-plegable colapsado">
+    <div class="cabecera-panel" onclick="togglePanel('controles-wrap', 'flecha-der')">
+      <span class="flecha">▾</span>
+      <span>Vistas</span>
+      <span class="flecha" id="flecha-der">▸</span>
+    </div>
+    <div class="cuerpo-panel">
+      <div id="controles">
+        <button onclick="moverCamara(0, 16, 114, 0, 5.5, 0)">Fachada Frontal</button>
+        <button onclick="moverCamara(0, 18, -114, 0, 5.5, 0)">Vista Trasera</button>
+        <button onclick="moverCamara(-78, 12, 26, -58, 5.5, 1.5)">Escalera Roja</button>
+        <button onclick="moverCamara(4, 7.5, -28, 4, 2.2, -1.5)">Baños H / M</button>
+        <button onclick="moverCamara(-5, 8, -32, -5, 5.2, -1.5)">Data Center (206)</button>
+        <button onclick="moverCamara(36, 10, -38, 34, 6.2, -1)">Oficinas / Secretaría</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function togglePanel(panelId, flechaId) {
+      const panel = document.getElementById(panelId);
+      const flecha = document.getElementById(flechaId);
+      const colapsado = panel.classList.toggle('colapsado');
+      flecha.textContent = colapsado ? '▸' : '▾';
+    }
+  </script>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xc2e2fc);
+    scene.fog = new THREE.Fog(0xc2e2fc, 160, 340);
+
+    const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 900);
+    camera.position.set(30, 24, 112);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    document.body.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 5.5, 0);
+    controls.maxPolarAngle = Math.PI / 2 - 0.015;
+    controls.update();
+
+    window.moverCamara = (cx, cy, cz, tx, ty, tz) => {
+      camera.position.set(cx, cy, cz);
+      controls.target.set(tx, ty, tz);
+      controls.update();
+    };
+
+    window.tomarCaptura = () => {
+      renderer.render(scene, camera);
+      const link = document.createElement('a');
+      link.download = 'fci_utm_3d.png';
+      link.href = renderer.domElement.toDataURL('image/png');
+      link.click();
+    };
+
+    scene.add(new THREE.HemisphereLight(0xf5faff, 0x5c6a54, 0.92));
+    const sun = new THREE.DirectionalLight(0xfff5e0, 1.3);
+    sun.position.set(60, 90, 75);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.left = -98;
+    sun.shadow.camera.right = 98;
+    sun.shadow.camera.top = 48;
+    sun.shadow.camera.bottom = -48;
+    scene.add(sun);
+
+    function crearTexturaRuido(baseHex, moteHex, repX = 4, repY = 2) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = baseHex;
+      ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 3000; i++) {
+        ctx.fillStyle = moteHex;
+        ctx.globalAlpha = Math.random() * 0.12;
+        ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repX, repY);
+      return tex;
+    }
+
+    function crearTexturaTablas() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#9c683b';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let y = 0; y < 256; y += 32) {
+        ctx.fillStyle = y % 64 === 0 ? '#8c5a30' : '#a87446';
+        ctx.fillRect(0, y, 256, 30);
+        ctx.fillStyle = '#4f2f15';
+        ctx.fillRect(0, y + 30, 256, 2);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(2, 6);
+      return tex;
+    }
+
+    function crearTexturaLadrillos() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#cfc9be';
+      ctx.fillRect(0, 0, 256, 128);
+      const colores = ['#b55f4c', '#a85442', '#bf6a56', '#9e4c3b'];
+      const bw = 64, bh = 32;
+      for (let row = 0; row < 4; row++) {
+        const offset = (row % 2 === 0) ? 0 : bw / 2;
+        for (let col = -1; col < 5; col++) {
+          ctx.fillStyle = colores[(row * 3 + col + 4) % colores.length];
+          ctx.fillRect(col * bw + offset + 3, row * bh + 3, bw - 6, bh - 6);
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(32, 3);
+      return tex;
+    }
+
+    function crearCartelBano(esHombres) {
+      const c = document.createElement('canvas');
+      c.width = 160; c.height = 160;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, 160, 160);
+      ctx.strokeStyle = esHombres ? '#2a69ac' : '#c94a7a';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(6, 6, 148, 148);
+
+      ctx.fillStyle = esHombres ? '#2a69ac' : '#c94a7a';
+      ctx.beginPath();
+      ctx.arc(80, 42, 14, 0, Math.PI * 2);
+      ctx.fill();
+      if (esHombres) {
+        ctx.fillRect(62, 62, 36, 46);
+        ctx.fillRect(64, 110, 13, 30);
+        ctx.fillRect(83, 110, 13, 30);
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(80, 60);
+        ctx.lineTo(54, 112);
+        ctx.lineTo(106, 112);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillRect(66, 112, 10, 28);
+        ctx.fillRect(84, 112, 10, 28);
+      }
+      return new THREE.CanvasTexture(c);
+    }
+
+    function crearPlacaNumero(numero) {
+      const c = document.createElement('canvas');
+      c.width = 160; c.height = 96;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, 160, 96);
+      ctx.strokeStyle = '#174a3a';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(4, 4, 152, 88);
+      ctx.fillStyle = '#174a3a';
+      ctx.font = 'bold 48px Segoe UI, Arial';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(numero), 80, 50);
+      return new THREE.CanvasTexture(c);
+    }
+
+    const texCartelH = crearCartelBano(true);
+    const texCartelM = crearCartelBano(false);
+
+    const mCrema = new THREE.MeshStandardMaterial({ map: crearTexturaRuido('#e6dfc4', '#7a725a', 18, 2), roughness: 0.88 });
+    const mBlanco = new THREE.MeshStandardMaterial({ color: 0xf4f4f2, roughness: 0.85 });
+    const mVerde = new THREE.MeshStandardMaterial({ color: 0x174a3a, roughness: 0.55, metalness: 0.12 });
+    const mPiso = new THREE.MeshStandardMaterial({ color: 0xd9d7cf, roughness: 0.88 });
+    const mTecho = new THREE.MeshStandardMaterial({ color: 0x8f9490, roughness: 0.95 });
+    const mRojo = new THREE.MeshStandardMaterial({ color: 0xa63c3c, metalness: 0.55, roughness: 0.4 });
+    const mConchoVino = new THREE.MeshStandardMaterial({ color: 0x5e1924, roughness: 0.65, metalness: 0.15 });
+    const mTuboGris = new THREE.MeshStandardMaterial({ color: 0x7b8287, metalness: 0.5, roughness: 0.45 });
+    const mVidrioCeleste = new THREE.MeshStandardMaterial({ color: 0x6ec5f0, transparent: true, opacity: 0.55, roughness: 0.1, metalness: 0.35 });
+    const mEspejo = new THREE.MeshStandardMaterial({ color: 0xdff2ff, metalness: 0.92, roughness: 0.08 });
+    const mMadera = new THREE.MeshStandardMaterial({ map: crearTexturaTablas(), roughness: 0.72 });
+    const mLadrillo = new THREE.MeshStandardMaterial({ map: crearTexturaLadrillos(), roughness: 0.88 });
+    const mTronco = new THREE.MeshStandardMaterial({ color: 0x5d3d26, roughness: 0.9 });
+    const mBancaCafe = new THREE.MeshStandardMaterial({ color: 0x6e4223, roughness: 0.78 });
+    const mMaceta = new THREE.MeshStandardMaterial({ color: 0x8c583a, roughness: 0.85 });
+    const mPlanta = new THREE.MeshStandardMaterial({ color: 0x2f7a3e, roughness: 0.8 });
+    const mTierra = new THREE.MeshStandardMaterial({ color: 0x4b3525, roughness: 1.0 });
+    const mMuroGris = new THREE.MeshStandardMaterial({ color: 0x8b9094, roughness: 0.92 });
+    const mBaseGris = new THREE.MeshStandardMaterial({ color: 0x9fa4a8, roughness: 0.94 });
+    const mBaseGrisAlta = new THREE.MeshStandardMaterial({ color: 0x8d9297, roughness: 0.92 });
+    const mCaminoGris = new THREE.MeshStandardMaterial({ color: 0xc2c5c7, roughness: 0.92 });
+    const mAsfalto = new THREE.MeshStandardMaterial({ color: 0x22252a, roughness: 0.96 });
+    const mRayaBlanca = new THREE.MeshBasicMaterial({ color: 0xf4f4f2 });
+    const mCarroAzul = new THREE.MeshStandardMaterial({ color: 0x2563eb, metalness: 0.45, roughness: 0.35 });
+    const mCarroRojo = new THREE.MeshStandardMaterial({ color: 0xdc2626, metalness: 0.45, roughness: 0.35 });
+    const mCarroGris = new THREE.MeshStandardMaterial({ color: 0x9ca3af, metalness: 0.5, roughness: 0.35 });
+    const mMotoVerde = new THREE.MeshStandardMaterial({ color: 0x16a34a, metalness: 0.4, roughness: 0.35 });
+    const mBronce = new THREE.MeshStandardMaterial({ color: 0x6b4730, metalness: 0.65, roughness: 0.38 });
+    const mLuzEsfera = new THREE.MeshBasicMaterial({ color: 0xfff8dc });
+    const mOscuro = new THREE.MeshStandardMaterial({ color: 0x1d2226, roughness: 0.45 });
+    const mLedVerde = new THREE.MeshBasicMaterial({ color: 0x00ff88 });
+    const mLedRgb = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
+    const mBanoH = new THREE.MeshStandardMaterial({ color: 0x2a69ac, roughness: 0.65 });
+    const mBanoM = new THREE.MeshStandardMaterial({ color: 0xc94a7a, roughness: 0.65 });
+    const mCesped = new THREE.MeshStandardMaterial({ map: crearTexturaRuido('#488a38', '#264d1d', 36, 4), roughness: 1.0 });
+    const mAcera = new THREE.MeshStandardMaterial({ color: 0xb9bbb6, roughness: 0.95 });
+    const mAmarillo = new THREE.MeshStandardMaterial({ color: 0xdfb324, roughness: 0.7 });
+    const mAire = new THREE.MeshStandardMaterial({ color: 0xf0f0ee, roughness: 0.5 });
+
+    const yFciBase = 1.05;
+    const edificio = new THREE.Group();
+    edificio.position.y = yFciBase;
+    scene.add(edificio);
+    const grupoPiso1 = new THREE.Group();
+    const grupoPiso2 = new THREE.Group();
+    const grupoPiso3 = new THREE.Group();
+    const grupoTecho = new THREE.Group();
+    const grupoParedTrasera = new THREE.Group();
+    const grupoPersonas = new THREE.Group();
+    const etiquetas = [];
+    edificio.add(grupoPiso1, grupoPiso2, grupoPiso3, grupoTecho, grupoParedTrasera);
+    scene.add(grupoPersonas);
+
+    const decoGrupos = {
+      turing: new THREE.Group(),
+      cabana: new THREE.Group(),
+      jardineras: new THREE.Group(),
+      techitos: new THREE.Group(),
+      amarillos: new THREE.Group(),
+      lucesCamaras: new THREE.Group(),
+      muroTrasero: new THREE.Group(),
+      carretera: new THREE.Group()
+    };
+    Object.values(decoGrupos).forEach(g => scene.add(g));
+
+    function caja(w, h, d, x, y, z, mat, padre = edificio, sombra = true) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      m.position.set(x, y, z);
+      m.castShadow = sombra;
+      m.receiveShadow = true;
+      padre.add(m);
+      return m;
+    }
+
+    function macetaConPlanta(x, y, z, padre) {
+      caja(0.45, 0.42, 0.45, x, y + 0.21, z, mMaceta, padre);
+      const copa = new THREE.Mesh(new THREE.DodecahedronGeometry(0.36, 0), mPlanta);
+      copa.position.set(x, y + 0.62, z);
+      copa.castShadow = true;
+      padre.add(copa);
+    }
+
+    function bancaConMacetas(x, y, z, largoBanca, padre) {
+      caja(largoBanca, 0.12, 0.55, x, y + 0.44, z, mBancaCafe, padre);
+      caja(0.1, 0.4, 0.48, x - largoBanca * 0.4, y + 0.2, z, mOscuro, padre);
+      caja(0.1, 0.4, 0.48, x + largoBanca * 0.4, y + 0.2, z, mOscuro, padre);
+      macetaConPlanta(x - largoBanca * 0.5 - 0.36, y, z, padre);
+      macetaConPlanta(x + largoBanca * 0.5 + 0.36, y, z, padre);
+    }
+
+    function rejaX(w, h, x, y, z, rotY, mat, padre) {
+      const g = new THREE.Group();
+      g.position.set(x, y, z);
+      g.rotation.y = rotY;
+      const diag = Math.hypot(w, h);
+      const ang = Math.atan2(h, w);
+      const b1 = new THREE.Mesh(new THREE.BoxGeometry(diag, 0.06, 0.06), mat);
+      b1.rotation.z = ang;
+      const b2 = new THREE.Mesh(new THREE.BoxGeometry(diag, 0.06, 0.06), mat);
+      b2.rotation.z = -ang;
+      g.add(b1, b2);
+      padre.add(g);
+    }
+
+    function escaleraIdaVuelta(xC, ancho, yBase, altura, padre, mat = mPiso) {
+      const mitadH = altura / 2;
+      const tramoW = ancho * 0.40;
+      const steps = 7;
+
+      caja(ancho, 0.22, 2.0, xC, yBase + mitadH, -2.6, mat, padre);
+      bancaConMacetas(xC, yBase + mitadH + 0.11, -3.15, 2.2, padre);
+
+      for (let i = 0; i < steps; i++) {
+        const t = (i + 1) / steps;
+        caja(tramoW, 0.16, 0.36, xC - ancho * 0.26, yBase + t * mitadH, 2.0 - i * 0.56, mat, padre);
+      }
+      for (let i = 0; i < steps; i++) {
+        const t = (i + 1) / steps;
+        caja(tramoW, 0.16, 0.36, xC + ancho * 0.26, yBase + mitadH + t * mitadH, -1.6 + i * 0.56, mat, padre);
+      }
+      caja(0.08, altura, 0.08, xC, yBase + altura / 2, 0.1, mOscuro, padre);
+      caja(0.08, 1.0, 3.6, xC - ancho / 2 + 0.08, yBase + 1.0, -0.3, mOscuro, padre);
+      caja(0.08, 1.0, 3.6, xC + ancho / 2 - 0.08, yBase + altura + 0.5, -0.3, mOscuro, padre);
+    }
+
+    function etiqueta(texto, x, y, z, padre, bg = 'rgba(18,38,29,0.88)') {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 96;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 512, 96);
+      ctx.strokeStyle = '#7ad4a0';
+      ctx.lineWidth = 5;
+      ctx.strokeRect(2, 2, 508, 92);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 26px Segoe UI, Arial';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(texto, 256, 48);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c) }));
+      sp.position.set(x, y, z);
+      sp.scale.set(5.4, 1.0, 1);
+      padre.add(sp);
+      etiquetas.push(sp);
+    }
+
+    function losaConHuecos(largoTotal, grosor, fondoTotal, y, padre, huecosX = []) {
+      const zMin = -fondoTotal / 2;
+      const zMax = fondoTotal / 2;
+      const orden = [...huecosX].sort((a, b) => a[0] - b[0]);
+      let cursor = -largoTotal / 2;
+
+      orden.forEach(([x1, x2, zH1, zH2]) => {
+        if (x1 > cursor) {
+          caja(x1 - cursor, grosor, fondoTotal, (cursor + x1) / 2, y, 0, mPiso, padre);
+        }
+        if (zH1 > zMin) {
+          caja(x2 - x1, grosor, zH1 - zMin, (x1 + x2) / 2, y, (zMin + zH1) / 2, mPiso, padre);
+        }
+        if (zMax > zH2) {
+          caja(x2 - x1, grosor, zMax - zH2, (x1 + x2) / 2, y, (zH2 + zMax) / 2, mPiso, padre);
+        }
+        cursor = x2;
+      });
+      if (cursor < largoTotal / 2) {
+        caja(largoTotal / 2 - cursor, grosor, fondoTotal, (cursor + largoTotal / 2) / 2, y, 0, mPiso, padre);
+      }
+    }
+
+    const suelo = new THREE.Mesh(new THREE.PlaneGeometry(380, 260), new THREE.MeshStandardMaterial({ color: 0x7a7f79 }));
+    suelo.rotation.x = -Math.PI / 2;
+    suelo.receiveShadow = true;
+    scene.add(suelo);
+
+    const largo = 112;
+    const fondo = 11.5;
+    const hPiso = 3.7;
+    const pisos = 3;
+    const hTotal = hPiso * pisos;
+
+    const anchoBorde = largo + 24;
+    caja(anchoBorde, 0.52, 26.0, 0, 0.26, -1.0, mBaseGris, scene, false);
+    caja(anchoBorde, 0.53, 25.0, 0, 0.785, -1.0, mBaseGrisAlta, scene, false);
+
+    caja(anchoBorde, 0.16, 6.2, 0, yFciBase + 0.08, fondo / 2 + 3.1, mAcera, scene, false);
+    caja(anchoBorde, 0.18, 0.4, 0, yFciBase + 0.09, fondo / 2 + 6.3, mAmarillo, scene, false);
+
+    caja(22.0, 0.14, 12.5, -15.5, 0.07, fondo / 2 + 12.8, mCesped, scene, false);
+    const cespedInicioX = 6.5;
+    const cespedW = anchoBorde / 2 - cespedInicioX;
+    caja(cespedW, 0.14, 12.5, cespedInicioX + cespedW / 2, 0.07, fondo / 2 + 12.8, mCesped, scene, false);
+
+    caja(2.8, 0.16, 13.0, -5.2, 0.52, fondo / 2 + 12.6, mCaminoGris, scene, false);
+    caja(2.8, 0.16, 13.0, 5.2, 0.52, fondo / 2 + 12.6, mCaminoGris, scene, false);
+
+    const xFranjaIni = -anchoBorde / 2;
+    const xFranjaFin = anchoBorde / 2;
+    caja(xFranjaFin - xFranjaIni, 0.34, 4.2, (xFranjaIni + xFranjaFin) / 2, 0.17, 13.2, mBaseGrisAlta, scene, false);
+
+    caja(xFranjaFin - xFranjaIni, 0.34, 3.6, (xFranjaIni + xFranjaFin) / 2, 0.17, 26.8, mBaseGrisAlta, scene, false);
+    caja(xFranjaFin - xFranjaIni, 0.18, 9.2, (xFranjaIni + xFranjaFin) / 2, 0.28, 33.2, mLadrillo, scene, false);
+
+    const zCab = 19.2;
+    const xCabIni = -64;
+    const xCabFin = -28;
+    const anchoCab = xCabFin - xCabIni;
+    const fondoCab = 10.6;
+    const centroCabX = (xCabIni + xCabFin) / 2;
+    caja(anchoCab + 4.0, 0.52, fondoCab + 4.0, centroCabX, 0.26, zCab, mBaseGris, scene, false);
+    caja(anchoCab + 2.6, 0.53, fondoCab + 2.6, centroCabX, 0.785, zCab, mBaseGrisAlta, scene, false);
+
+    losaConHuecos(largo, 0.3, fondo, 0, grupoPiso1, [
+      [-9.4, -7.2, -fondo / 2 - 0.5, -1.2]
+    ]);
+    losaConHuecos(largo, 0.3, fondo, hPiso, grupoPiso2, [
+      [-9.4, -7.2, -fondo / 2 - 0.5, 4.25],
+      [10.1, 14.1, -3.7, 2.5]
+    ]);
+    caja(largo, 0.98, 0.3, 0, hPiso + 0.49, fondo / 2, mCrema, grupoPiso2);
+
+    losaConHuecos(largo, 0.3, fondo, hPiso * 2, grupoPiso3, [
+      [-30.7, -26.7, -3.7, 2.5],
+      [-9.4, -7.2, -fondo / 2 - 0.5, 4.25],
+      [10.1, 14.1, -3.7, 2.5]
+    ]);
+    caja(largo, 0.98, 0.3, 0, hPiso * 2 + 0.49, fondo / 2, mCrema, grupoPiso3);
+
+    caja(largo + 0.8, 0.42, fondo + 1.4, 0, hTotal, 0.35, mTecho, grupoTecho);
+    caja(largo + 0.8, 0.45, 0.4, 0, hTotal + 0.2, fondo / 2 + 0.9, mCrema, grupoTecho);
+
+    [grupoPiso1, grupoPiso2, grupoPiso3].forEach((g, idx) => {
+      const y = idx * hPiso + hPiso / 2;
+      if (idx === 0) {
+        caja(0.35, hPiso, fondo, -largo / 2, y, 0, mCrema, g);
+      } else {
+        caja(0.35, hPiso, 3.3, -largo / 2, y, -fondo / 2 + 1.65, mCrema, g);
+      }
+      caja(0.35, hPiso, fondo, largo / 2, y, 0, mCrema, g);
+      for (let x = -largo / 2 + 3; x <= largo / 2 - 3; x += 6.2) {
+        caja(0.36, 0.36, 1.25, x, (idx + 1) * hPiso + 0.05, fondo / 2 + 0.48, mVerde, g);
+      }
+    });
+
+    // Pared trasera cerrada BLANCA (sin ventanas celestes) con abertura en [-9.4, -7.2] en los 3 pisos
+    for (let p = 0; p < 3; p++) {
+      const yB = p * hPiso;
+      const wIzqP = (-9.4) - (-largo / 2);
+      caja(wIzqP, hPiso, 0.28, -largo / 2 + wIzqP / 2, yB + hPiso / 2, -fondo / 2, mBlanco, grupoParedTrasera);
+      const wDerP = (largo / 2) - (-7.2);
+      caja(wDerP, hPiso, 0.28, -7.2 + wDerP / 2, yB + hPiso / 2, -fondo / 2, mBlanco, grupoParedTrasera);
+    }
+
+    // 2 aires por CADA curso individual en sus esquinas superiores izquierda y derecha
+    // con tubo de bajada vertical independiente (SIN conexión horizontal) y punta hacia afuera en el piso.
+    // Detrás de los baños NO va nada.
+    function agregarAiresCurso(xC, ancho, pisoNum) {
+      const yBase = (pisoNum - 1) * hPiso;
+      const zAtras = -fondo / 2 - 0.34;
+      const yEquipo = yBase + hPiso - 0.72; // esquina superior
+      const margen = Math.min(1.15, ancho * 0.16);
+      const xIzq = xC - ancho / 2 + margen;
+      const xDer = xC + ancho / 2 - margen;
+
+      [xIzq, xDer].forEach((ax) => {
+        // Unidad condensadora
+        caja(0.95, 0.68, 0.42, ax, yEquipo, zAtras, mAire, grupoParedTrasera);
+        caja(0.42, 0.42, 0.06, ax, yEquipo, zAtras - 0.22, mOscuro, grupoParedTrasera);
+
+        // Tubo de bajada vertical independiente hasta el piso
+        const ySalida = -yFciBase + 0.12;
+        const yTopTubo = yEquipo - 0.34;
+        const hBajada = yTopTubo - ySalida;
+        caja(0.09, hBajada, 0.09, ax, ySalida + hBajada / 2, zAtras - 0.10, mTuboGris, grupoParedTrasera);
+        // Codo / punta saliente hacia afuera al topar con el piso
+        caja(0.09, 0.09, 0.32, ax, ySalida, zAtras - 0.24, mTuboGris, grupoParedTrasera);
+      });
+    }
+
+    grupoParedTrasera.visible = false;
+
+    const cvLet = document.createElement('canvas');
+    cvLet.width = 1024; cvLet.height = 128;
+    const cxL = cvLet.getContext('2d');
+    cxL.fillStyle = '#e6dfc4'; cxL.fillRect(0, 0, 1024, 128);
+    cxL.fillStyle = '#1d2b24'; cxL.font = 'bold 42px Arial';
+    cxL.textAlign = 'center'; cxL.textBaseline = 'middle';
+    cxL.fillText('FACULTAD DE CIENCIAS INFORMÁTICAS - UTM', 512, 64);
+    const letrero = new THREE.Mesh(
+      new THREE.PlaneGeometry(26, 1.15),
+      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cvLet) })
+    );
+    letrero.position.set(0, hPiso + 0.5, fondo / 2 + 0.18);
+    grupoPiso2.add(letrero);
+
+    const esc = new THREE.Group();
+    esc.position.set(-largo / 2 - 2.6, 0, 3.6);
+    edificio.add(esc);
+
+    caja(5.0, 0.32, 5.4, 0, 0.16, 0, mRojo, esc);
+    caja(4.8, 0.24, 0.28, 0, 0.4, 2.55, mRojo, esc);
+    caja(4.8, 0.24, 0.28, 0, 0.4, -2.55, mRojo, esc);
+    caja(0.28, 0.24, 5.2, -2.35, 0.4, 0, mRojo, esc);
+    caja(0.28, 0.24, 5.2, 2.35, 0.4, 0, mRojo, esc);
+
+    [[-2.2, -2.5], [2.2, -2.5], [-2.2, 2.5], [2.2, 2.5]].forEach(([x, z]) => {
+      caja(0.24, hTotal + 1.6, 0.24, x, (hTotal + 1.6) / 2, z, mRojo, esc);
+    });
+
+    for (let p = 0; p < pisos; p++) {
+      const yB = p * hPiso;
+      const yMid = yB + hPiso / 2;
+      const yTop = yB + hPiso;
+
+      for (let s = 0; s < 7; s++) {
+        caja(1.25, 0.1, 0.36, -1.25, yB + (s + 1) * (hPiso / 14), 2.1 - s * 0.62, mRojo, esc);
+      }
+      caja(4.8, 0.22, 2.2, 0.1, yMid, -2.2, mRojo, esc);
+      for (let s = 0; s < 7; s++) {
+        caja(1.25, 0.1, 0.36, 1.25, yMid + (s + 1) * (hPiso / 14), -1.5 + s * 0.62, mRojo, esc);
+      }
+
+      caja(4.6, 0.18, 0.85, 0, yTop, -2.1, mRojo, esc);
+      caja(4.6, 0.18, 0.85, 0, yTop, 2.1, mRojo, esc);
+      caja(0.75, 0.18, 3.4, -1.9, yTop, 0, mRojo, esc);
+      caja(0.75, 0.18, 3.4, 1.9, yTop, 0, mRojo, esc);
+
+      if (p < pisos - 1) {
+        caja(3.1, 0.22, 2.5, 3.35, yTop, 1.35, mRojo, esc);
+        caja(3.1, 0.08, 0.08, 3.35, yTop + 1.05, 2.55, mRojo, esc);
+        caja(3.1, 0.08, 0.08, 3.35, yTop + 1.05, 0.15, mRojo, esc);
+      }
+
+      caja(4.6, 0.08, 0.08, 0, yTop + 1.05, 2.46, mRojo, esc);
+      rejaX(4.4, 1.0, 0, yTop + 0.55, 2.46, 0, mRojo, esc);
+      caja(4.6, 0.08, 0.08, 0, yTop + 1.05, -2.46, mRojo, esc);
+      rejaX(4.4, 1.0, 0, yTop + 0.55, -2.46, 0, mRojo, esc);
+      caja(0.08, 0.08, 5.0, -2.16, yTop + 1.05, 0, mRojo, esc);
+      rejaX(4.8, 1.0, -2.16, yTop + 0.55, 0, Math.PI / 2, mRojo, esc);
+    }
+    const techoEsc = caja(5.2, 0.16, 5.8, 0, hTotal + 1.7, 0, mTecho, esc);
+    techoEsc.rotation.z = -0.07;
+
+    function sala(xC, ancho, pisoNum, titulo, tipo = 'aula', bgEtiq = 'rgba(18,38,29,0.88)') {
+      const padre = pisoNum === 1 ? grupoPiso1 : pisoNum === 2 ? grupoPiso2 : grupoPiso3;
+      const yBase = (pisoNum - 1) * hPiso;
+      const zFrente = fondo / 2 - 1.5;
+
+      caja(ancho, 1.15, 0.25, xC, yBase + 0.58, zFrente, mCrema, padre);
+      caja(ancho - 1.65, 1.8, 0.08, xC - 0.55, yBase + 2.08, zFrente, mVidrioCeleste, padre);
+      caja(ancho, 0.68, 0.25, xC, yBase + 3.35, zFrente, mCrema, padre);
+
+      const px = xC + ancho / 2 - 0.72;
+      caja(1.18, 2.28, 0.18, px, yBase + 1.14, zFrente + 0.02, mVerde, padre);
+      caja(0.92, 2.05, 0.22, px, yBase + 1.12, zFrente + 0.04, mVerde, padre);
+
+      const matchNum = titulo && titulo.match(/^\d+/);
+      if (matchNum) {
+        const placa = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.72, 0.44),
+          new THREE.MeshBasicMaterial({ map: crearPlacaNumero(matchNum[0]) })
+        );
+        placa.position.set(px, yBase + 2.52, zFrente + 0.16);
+        padre.add(placa);
+      }
+
+      caja(0.22, hPiso - 0.2, fondo - 2.0, xC - ancho / 2, yBase + hPiso / 2, -0.7, mCrema, padre);
+      caja(0.22, hPiso - 0.2, fondo - 2.0, xC + ancho / 2, yBase + hPiso / 2, -0.7, mCrema, padre);
+
+      if (tipo === 'lab' || tipo === 'gamer') {
+        for (let f = 0; f < 2; f++) {
+          caja(ancho - 1.8, 0.74, 0.78, xC, yBase + 0.37, -0.2 - f * 2.4, mMadera, padre);
+          for (let m = -1; m <= 1; m++) {
+            caja(0.65, 0.42, 0.09, xC + m * (ancho / 4.2), yBase + 0.96, -0.2 - f * 2.4, mOscuro, padre);
+            if (tipo === 'gamer') caja(0.26, 0.44, 0.36, xC + m * (ancho / 4.2) + 0.42, yBase + 0.94, -0.2 - f * 2.4, mLedRgb, padre);
+          }
+        }
+      } else if (tipo === 'datacenter') {
+        for (let r = 0; r < 5; r++) {
+          const rx = xC - (ancho / 3) + r * ((ancho * 0.66) / 4);
+          caja(0.85, 2.35, 1.05, rx, yBase + 1.18, -2.5, mOscuro, padre);
+          caja(0.55, 0.09, 0.05, rx, yBase + 1.9, -3.05, mLedVerde, padre);
+          caja(0.55, 0.09, 0.05, rx, yBase + 1.5, -3.05, mLedVerde, padre);
+        }
+      } else if (tipo === 'oficina') {
+        caja(ancho - 2.0, 0.76, 0.95, xC, yBase + 0.38, -2.1, mMadera, padre);
+      } else {
+        caja(ancho - 1.8, 0.74, 0.78, xC, yBase + 0.37, -1.2, mMadera, padre);
+      }
+
+      if (titulo) etiqueta(titulo, xC, yBase + 2.85, -4.5, padre, bgEtiq);
+
+      // Cada curso tiene sus 2 aires en sus propias esquinas superiores izquierda y derecha
+      agregarAiresCurso(xC, ancho, pisoNum);
+    }
+
+function banoRealista(xC, ancho, matColor, label) {
+      const esHombres = matColor === mBanoH;
+      const yBase = 0;
+      const zFrente = fondo / 2 - 1.5;
+      const zBordeAtras = -fondo / 2;
+      const zAtrasBan = zBordeAtras + 1.25;
+      const zCentroBan = (zFrente + zBordeAtras) / 2;
+      const profBan = zFrente - zBordeAtras;
+
+      // Pared frontal blanca completa (tapa el interior desde el frente)
+      caja(ancho, hPiso - 0.15, 0.28, xC, yBase + (hPiso - 0.15) / 2, zFrente, mBlanco, grupoPiso1);
+
+      // Puerta al ras del frente con cartel
+      const puertaX = esHombres ? xC - ancho / 2 + 0.85 : xC + ancho / 2 - 0.85;
+      caja(1.12, 2.15, 0.34, puertaX, 1.08, zFrente + 0.02, mVerde, grupoPiso1);
+
+      const cartel = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.75, 0.75),
+        new THREE.MeshBasicMaterial({ map: esHombres ? texCartelH : texCartelM })
+      );
+      cartel.position.set(puertaX, 2.62, zFrente + 0.21);
+      grupoPiso1.add(cartel);
+
+      // Paredes laterales blancas hasta el filo trasero (-fondo / 2) para cerrar esquinas
+      caja(0.28, hPiso - 0.15, profBan, xC - ancho / 2, yBase + (hPiso - 0.15) / 2, zCentroBan, mBlanco, grupoPiso1);
+      caja(0.28, hPiso - 0.15, profBan, xC + ancho / 2, yBase + (hPiso - 0.15) / 2, zCentroBan, mBlanco, grupoPiso1);
+
+      // Muro trasero blanco al filo del bloque de baños (sin huecos en esquina al cerrar)
+      caja(ancho + 0.28, hPiso - 0.15, 0.30, xC, yBase + (hPiso - 0.15) / 2, zBordeAtras + 0.12, mBlanco, grupoPiso1);
+
+      // Pared trasera interior con color distintivo
+      caja(ancho - 0.4, hPiso - 0.25, 0.22, xC, yBase + (hPiso - 0.25) / 2, zAtrasBan, matColor, grupoPiso1);
+
+      const largoLav = (zFrente - zAtrasBan) * 0.78;
+      const zLav = (zFrente + zAtrasBan) / 2;
+
+      if (esHombres) {
+        // Izquierda (vertical): lavamanos + espejo alargados
+        caja(0.68, 0.85, largoLav, xC - ancho / 2 + 0.56, 0.43, zLav, mBlanco, grupoPiso1);
+        caja(0.07, 1.18, largoLav * 0.96, xC - ancho / 2 + 0.22, 1.56, zLav, mEspejo, grupoPiso1);
+
+        // Derecha (vertical): urinarios con separadores oscuros + 2 cubículos con puerta madera y papel
+        const xMuroDer = xC + ancho / 2 - 0.26;
+        for (let u = 0; u < 3; u++) {
+          const uz = zFrente - 1.15 - u * 1.15;
+          caja(0.32, 0.62, 0.36, xMuroDer - 0.22, 1.15, uz, mBlanco, grupoPiso1);
+          caja(0.62, 1.35, 0.08, xMuroDer - 0.32, 1.18, uz + 0.55, mOscuro, grupoPiso1);
+        }
+        for (let c = 0; c < 2; c++) {
+          const cz = zAtrasBan + 1.1 + c * 1.45;
+          caja(1.15, 2.05, 0.09, xMuroDer - 0.58, 1.03, cz + 0.70, mOscuro, grupoPiso1);
+          caja(0.42, 0.48, 0.52, xMuroDer - 0.42, 0.30, cz, mBlanco, grupoPiso1);
+          caja(0.10, 1.98, 0.88, xMuroDer - 0.96, 0.99, cz + 0.24, mMadera, grupoPiso1);
+          caja(0.14, 0.24, 0.18, xMuroDer - 0.18, 0.82, cz - 0.42, mBlanco, grupoPiso1);
+        }
+      } else {
+        // Izquierda (vertical): cubículos de inodoro con puerta madera, separadores y papel al lado
+        const xMuroIzq = xC - ancho / 2 + 0.26;
+        for (let c = 0; c < 3; c++) {
+          const cz = zAtrasBan + 1.05 + c * 1.75;
+          caja(1.15, 2.05, 0.09, xMuroIzq + 0.58, 1.03, cz + 0.85, mOscuro, grupoPiso1);
+          caja(0.42, 0.48, 0.52, xMuroIzq + 0.42, 0.30, cz, mBlanco, grupoPiso1);
+          caja(0.10, 1.98, 0.88, xMuroIzq + 0.96, 0.99, cz + 0.28, mMadera, grupoPiso1);
+          caja(0.14, 0.24, 0.18, xMuroIzq + 0.18, 0.82, cz - 0.45, mBlanco, grupoPiso1);
+        }
+
+        // Derecha (vertical): lavamanos + espejo alargados
+        caja(0.68, 0.85, largoLav, xC + ancho / 2 - 0.56, 0.43, zLav, mBlanco, grupoPiso1);
+        caja(0.07, 1.18, largoLav * 0.96, xC + ancho / 2 - 0.22, 1.56, zLav, mEspejo, grupoPiso1);
+      }
+
+      etiqueta(label, xC, 2.85, -4.8, grupoPiso1, esHombres ? 'rgba(25,70,130,0.92)' : 'rgba(155,40,85,0.92)');
+    }
+
+    function puenteTablas(xC, ancho, pisoNum) {
+      const padre = pisoNum === 2 ? grupoPiso2 : grupoPiso3;
+      const yBase = (pisoNum - 1) * hPiso;
+      const zPaso = fondo / 2 - 0.75;
+      caja(ancho, 0.14, 1.45, xC, yBase + 0.18, zPaso, mBancaCafe, padre);
+      caja(ancho, 0.85, 0.08, xC, yBase + 0.58, zPaso + 0.68, mMadera, padre);
+      caja(ancho, 0.85, 0.08, xC, yBase + 0.58, zPaso - 0.68, mMadera, padre);
+    }
+
+    const wIzq = 8.4;
+    [-51.8, -43.4, -35.0].forEach((x, idx) => {
+      sala(x, wIzq, 1, `10${idx + 1} ${idx === 0 ? 'Docentes' : idx === 1 ? 'RV/Juegos' : 'Lab. PCs'}`, idx === 1 ? 'gamer' : 'lab');
+      sala(x, wIzq, 2, `20${idx + 1} ${idx === 0 ? 'Lab. PCs' : 'Aula'}`, idx === 0 ? 'lab' : 'aula');
+      sala(x, wIzq, 3, `30${idx + 1} Aula`, 'aula');
+    });
+
+    caja(4.2, hPiso - 0.1, fondo - 1.4, -28.7, hPiso / 2, -0.6, mBlanco, grupoPiso1);
+    escaleraIdaVuelta(-28.7, 4.0, hPiso, hPiso, grupoPiso2, mPiso);
+    etiqueta('Esc. 2°→3°', -28.7, hPiso * 2 + 2.85, -4.5, grupoPiso3, 'rgba(30,70,110,0.92)');
+
+    const wCen = 8.6;
+    sala(-22.3, wCen, 1, '104 Electrónica', 'lab');
+    sala(-13.7, wCen, 1, '105 Videojuegos', 'gamer', 'rgba(45,30,95,0.92)');
+    banoRealista(-2.9, wCen, mBanoH, 'Baño Hombres');
+    banoRealista(5.7, wCen, mBanoM, 'Baño Mujeres');
+
+    puenteTablas(-8.3, 2.2, 2);
+    puenteTablas(-8.3, 2.2, 3);
+
+    sala(-22.3, wCen, 2, '204 Lab. Laptops', 'lab');
+    sala(-13.7, wCen, 2, '205 Lab. Laptops', 'lab');
+    sala(-2.9, wCen, 2, '206 Cluster/Datos', 'datacenter', 'rgba(12,85,48,0.95)');
+    sala(5.7, wCen, 2, '207 Apoyo', 'aula');
+
+    sala(-22.3, wCen, 3, '304 Lab. PCs', 'lab');
+    sala(-13.7, wCen, 3, '305 Aula', 'aula');
+    sala(-2.9, wCen, 3, '306 Lab. PCs', 'lab');
+    sala(5.7, wCen, 3, '307 Lab. PCs', 'lab');
+
+    escaleraIdaVuelta(12.1, 4.0, 0, hPiso, grupoPiso1, mPiso);
+    escaleraIdaVuelta(12.1, 4.0, hPiso, hPiso, grupoPiso2, mPiso);
+    etiqueta('Esc. 1°→3°', 12.1, hPiso * 2 + 2.85, -4.5, grupoPiso3, 'rgba(90,55,20,0.92)');
+
+    const wDer = 10.45;
+    sala(19.4, wDer, 1, '106 Núcleo Doc.', 'oficina', 'rgba(70,50,20,0.92)');
+    sala(29.85, wDer, 1, 'Ofic. 107-115', 'oficina');
+    sala(40.3, wDer, 1, 'Ofic. 116-120', 'oficina');
+    sala(50.75, wDer, 1, 'Ofic. 121-124', 'oficina');
+
+    sala(19.4, wDer, 2, '208 Vicedecanatos', 'oficina', 'rgba(28,70,50,0.95)');
+    sala(35.07, wDer * 2, 2, '209 Decanato y Secretaría', 'oficina', 'rgba(28,70,50,0.95)');
+    sala(50.75, wDer, 2, 'Archivo / Admin', 'oficina');
+
+    sala(19.4, wDer, 3, '309 Docentes', 'oficina');
+    sala(29.85, wDer, 3, '310 Docentes', 'oficina');
+    sala(40.3, wDer, 3, '311 Docentes', 'oficina');
+    sala(50.75, wDer, 3, '312 Docentes', 'oficina');
+
+    // --- DECORACIÓN EXTERNA MODULAR ---
+    const yBase = yFciBase;
+
+    caja(6.4, 0.52, 5.4, 0, 0.26, 15.6, mBaseGris, decoGrupos.turing);
+    caja(4.8, 0.53, 3.8, 0, 0.785, 15.6, mBaseGrisAlta, decoGrupos.turing);
+    caja(3.2, 0.9, 2.2, 0, yBase + 0.45, 15.6, mMuroGris, decoGrupos.turing);
+    caja(1.1, 1.55, 1.0, 0, yBase + 1.65, 15.6, mBronce, decoGrupos.turing);
+    const cabezaTuring = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 16), mBronce);
+    cabezaTuring.position.set(0, yBase + 2.65, 15.75);
+    cabezaTuring.castShadow = true;
+    decoGrupos.turing.add(cabezaTuring);
+    caja(1.4, 0.14, 1.1, 0, yBase + 2.05, 16.15, mBronce, decoGrupos.turing);
+
+    const angTechoCab = 0.14;
+    for (let x = xCabIni; x <= xCabFin; x += 6) {
+      const altAtras = 4.68;
+      const altFrente = 3.30;
+      caja(0.36, altAtras, 0.36, x, yBase + altAtras / 2, zCab - fondoCab / 2 + 0.3, mTronco, decoGrupos.cabana);
+      caja(0.36, altFrente, 0.36, x, yBase + altFrente / 2, zCab + fondoCab / 2 - 0.3, mTronco, decoGrupos.cabana);
+    }
+    const techoCab = caja(anchoCab + 2.4, 0.24, fondoCab + 1.6, centroCabX, yBase + 4.02, zCab + 0.2, mRojo, decoGrupos.cabana);
+    techoCab.rotation.x = angTechoCab;
+    for (const filaZ of [zCab - 2.6, zCab + 2.6]) {
+      for (let x = xCabIni + 3.5; x <= xCabFin - 2.5; x += 7.5) {
+        caja(3.8, 0.14, 1.25, x, yBase + 0.85, filaZ, mBancaCafe, decoGrupos.cabana);
+        caja(3.8, 0.1, 0.48, x, yBase + 0.48, filaZ - 1.0, mMadera, decoGrupos.cabana);
+        caja(3.8, 0.1, 0.48, x, yBase + 0.48, filaZ + 1.0, mMadera, decoGrupos.cabana);
+      }
+    }
+
+    [-21, -12, 18, 38, 56].forEach(jx => {
+      caja(7.5, 0.72, 2.2, jx, 0.43, 18.2, mAmarillo, decoGrupos.jardineras);
+      caja(6.9, 0.76, 1.6, jx, 0.45, 18.2, mTierra, decoGrupos.jardineras);
+      for (let p = -2; p <= 2; p++) {
+        macetaConPlanta(jx + p * 1.4, 0.62, 18.2, decoGrupos.jardineras);
+      }
+    });
+
+    [-14, 4, 28].forEach(tx => {
+      const zAsiento = 8.4;
+      caja(3.6, 0.42, 0.62, tx, yBase + 0.45, zAsiento - 0.55, mBancaCafe, decoGrupos.techitos);
+      caja(3.6, 0.42, 0.62, tx, yBase + 0.45, zAsiento + 0.55, mBancaCafe, decoGrupos.techitos);
+      caja(0.14, 2.65, 0.14, tx - 1.85, yBase + 1.56, zAsiento - 1.15, mTuboGris, decoGrupos.techitos);
+      caja(0.14, 2.65, 0.14, tx + 1.85, yBase + 1.56, zAsiento - 1.15, mTuboGris, decoGrupos.techitos);
+      caja(0.14, 2.65, 0.14, tx - 1.85, yBase + 1.56, zAsiento + 1.15, mTuboGris, decoGrupos.techitos);
+      caja(0.14, 2.65, 0.14, tx + 1.85, yBase + 1.56, zAsiento + 1.15, mTuboGris, decoGrupos.techitos);
+      const alaIzq = caja(4.4, 0.12, 1.65, tx, yBase + 2.98, zAsiento - 0.72, mConchoVino, decoGrupos.techitos);
+      alaIzq.rotation.x = 0.24;
+      const alaDer = caja(4.4, 0.12, 1.65, tx, yBase + 2.98, zAsiento + 0.72, mConchoVino, decoGrupos.techitos);
+      alaDer.rotation.x = -0.24;
+    });
+
+    [-46, -34, -8, 12, 22, 46].forEach(ax => {
+      const zVereda = 7.4;
+      caja(2.3, 0.12, 0.65, ax, yBase + 0.66, zVereda, mAmarillo, decoGrupos.amarillos);
+      caja(0.18, 0.44, 0.62, ax - 1.0, yBase + 0.42, zVereda, mAmarillo, decoGrupos.amarillos);
+      caja(0.18, 0.44, 0.62, ax + 1.0, yBase + 0.42, zVereda, mAmarillo, decoGrupos.amarillos);
+      caja(0.28, 0.85, 0.24, ax + 1.35, yBase + 0.62, zVereda, mTuboGris, decoGrupos.amarillos);
+      caja(0.14, 0.18, 0.06, ax + 1.35, yBase + 0.92, zVereda + 0.13, mOscuro, decoGrupos.amarillos);
+    });
+
+    [-50, -26, 0, 26, 50].forEach(lx => {
+      caja(0.14, 3.6, 0.14, lx, yBase + 1.8, 11.4, mOscuro, decoGrupos.lucesCamaras);
+      const foco = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 12), mLuzEsfera);
+      foco.position.set(lx, yBase + 3.72, 11.4);
+      decoGrupos.lucesCamaras.add(foco);
+    });
+    for (let p = 0; p < pisos; p++) {
+      const yP = yBase + (p + 1) * hPiso;
+      for (let x = -largo / 2 + 3; x <= largo / 2 - 3; x += 12.4) {
+        const cam = caja(0.32, 0.24, 0.42, x + 0.6, yP - 0.15, fondo / 2 + 0.95, mOscuro, decoGrupos.lucesCamaras);
+        cam.rotation.y = (x < 0 ? -0.45 : 0.45);
+        const led = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.08, 0.1), mLuzEsfera);
+        led.position.set(x, yP - 0.25, fondo / 2 + 0.72);
+        decoGrupos.lucesCamaras.add(led);
+      }
+      const camIzq = caja(0.38, 0.24, 0.32, -largo / 2 - 0.28, yP - 0.2, 2.2, mOscuro, decoGrupos.lucesCamaras);
+      camIzq.rotation.y = -0.65;
+      const camDer = caja(0.38, 0.24, 0.32, largo / 2 + 0.28, yP - 0.2, 2.2, mOscuro, decoGrupos.lucesCamaras);
+      camDer.rotation.y = 0.65;
+    }
+
+    caja(anchoBorde, 1.9, 0.52, 0, yBase + 0.95, -fondo / 2 - 7.8, mMuroGris, decoGrupos.muroTrasero);
+
+    const zCalle = 51.5;
+    const anchoCalle = 20.4;
+    caja(anchoBorde + 24, 0.08, anchoCalle, 0, 0.04, zCalle, mAsfalto, decoGrupos.carretera, false);
+    for (let rx = -anchoBorde / 2 - 6; rx <= anchoBorde / 2 + 6; rx += 9) {
+      caja(4.4, 0.1, 0.34, rx, 0.06, zCalle, mRayaBlanca, decoGrupos.carretera, false);
+    }
+
+    function crearCarro(x, z, colorMat, rotY = 0) {
+      const carro = new THREE.Group();
+      carro.position.set(x, 0.08, z);
+      carro.rotation.y = rotY;
+      decoGrupos.carretera.add(carro);
+      caja(5.8, 1.15, 2.55, 0, 0.88, 0, colorMat, carro);
+      caja(3.2, 0.92, 2.32, -0.3, 1.88, 0, colorMat, carro);
+      caja(2.9, 0.68, 2.36, -0.3, 1.88, 0, mVidrioCeleste, carro);
+      [[-1.85, -1.28], [1.85, -1.28], [-1.85, 1.28], [1.85, 1.28]].forEach(([wx, wz]) => {
+        const rueda = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.54, 0.42, 16), mOscuro);
+        rueda.rotation.x = Math.PI / 2;
+        rueda.position.set(wx, 0.54, wz);
+        rueda.castShadow = true;
+        carro.add(rueda);
+      });
+    }
+
+    function crearMoto(x, z, colorMat, rotY = 0) {
+      const moto = new THREE.Group();
+      moto.position.set(x, 0.08, z);
+      moto.rotation.y = rotY;
+      decoGrupos.carretera.add(moto);
+      caja(1.75, 0.42, 0.48, 0, 0.72, 0, colorMat, moto);
+      caja(0.65, 0.35, 0.52, -0.1, 1.02, 0, mOscuro, moto);
+      caja(0.14, 0.55, 0.95, 0.62, 1.15, 0, mTuboGris, moto);
+      const faro = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), mLuzEsfera);
+      faro.position.set(0.92, 1.05, 0);
+      moto.add(faro);
+      [-0.78, 0.78].forEach(wx => {
+        const rueda = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.24, 14), mOscuro);
+        rueda.rotation.x = Math.PI / 2;
+        rueda.position.set(wx, 0.38, 0);
+        moto.add(rueda);
+      });
+    }
+
+    crearCarro(-36, zCalle - 5.2, mCarroAzul, 0);
+    crearCarro(-16, zCalle - 5.2, mCarroRojo, 0);
+    crearCarro(24, zCalle + 5.2, mCarroGris, Math.PI);
+    crearCarro(46, zCalle + 5.2, mBlanco, Math.PI);
+
+    crearMoto(-2, zCalle - 5.6, mMotoVerde, 0.12);
+    crearMoto(9, zCalle + 5.6, mRojo, Math.PI);
+    crearMoto(36, zCalle + 5.6, mAmarillo, Math.PI);
+
+    const CANTIDAD_PERSONAS = 12;
+    let personasAnimadas = [];
+
+    function crearPersonaIcono(sentada, esMujer) {
+      const matColor = esMujer ? mBanoM : mBanoH;
+      const g = new THREE.Group();
+
+      const cabeza = new THREE.Mesh(new THREE.SphereGeometry(0.23, 12, 12), matColor);
+      cabeza.position.y = sentada ? 1.14 : 1.50;
+      cabeza.castShadow = true;
+      g.add(cabeza);
+
+      const torsoGeo = esMujer
+        ? new THREE.ConeGeometry(0.32, 0.68, 10)
+        : new THREE.CylinderGeometry(0.21, 0.19, 0.66, 10);
+      const torso = new THREE.Mesh(torsoGeo, matColor);
+      torso.position.y = sentada ? 0.60 : 0.95;
+      torso.castShadow = true;
+      g.add(torso);
+
+      if (sentada) {
+        caja(0.13, 0.13, 0.42, -0.1, 0.25, 0.20, matColor, g);
+        caja(0.13, 0.13, 0.42, 0.1, 0.25, 0.20, matColor, g);
+      } else {
+        caja(0.12, 0.56, 0.12, -0.1, 0.28, 0, matColor, g);
+        caja(0.12, 0.56, 0.12, 0.1, 0.28, 0, matColor, g);
+      }
+      return g;
+    }
+
+    function barajar(arr) {
+      const copia = [...arr];
+      for (let i = copia.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copia[i], copia[j]] = [copia[j], copia[i]];
+      }
+      return copia;
+    }
+
+    window.generarPersonas = () => {
+      while (grupoPersonas.children.length > 0) grupoPersonas.remove(grupoPersonas.children[0]);
+      personasAnimadas = [];
+      const modo = document.getElementById('selModoPersonas').value;
+      if (modo === 'ninguna') return;
+
+      const slotsCabana = [];
+      for (const filaZ of [zCab - 3.6, zCab - 1.6, zCab + 1.6, zCab + 3.6]) {
+        for (let x = xCabIni + 3.5; x <= xCabFin - 2.5; x += 7.5) {
+          slotsCabana.push([x, yBase + 0.56, filaZ, filaZ > zCab ? Math.PI : 0]);
+        }
+      }
+
+      const slotsBancas = [
+        [-46, yBase + 0.72, 7.4, 0], [-34, yBase + 0.72, 7.4, 0], [-8, yBase + 0.72, 7.4, 0],
+        [12, yBase + 0.72, 7.4, 0], [22, yBase + 0.72, 7.4, 0], [46, yBase + 0.72, 7.4, 0],
+        [-14, yBase + 0.66, 7.85, 0], [-14, yBase + 0.66, 8.95, Math.PI],
+        [4, yBase + 0.66, 7.85, 0], [4, yBase + 0.66, 8.95, Math.PI],
+        [28, yBase + 0.66, 7.85, 0], [28, yBase + 0.66, 8.95, Math.PI]
+      ];
+
+      const carrilesCaminata = [
+        { z: 32.8, baseY: 0.37, minX: -56, maxX: 56 },
+        { z: 13.2, baseY: 0.34, minX: -54, maxX: 54 }
+      ];
+
+      const cabPool = barajar(slotsCabana);
+      const banPool = barajar(slotsBancas);
+      let idxCab = 0, idxBan = 0;
+
+      for (let i = 0; i < CANTIDAD_PERSONAS; i++) {
+        const esMujer = (i % 2 === 1);
+        let tipo = modo;
+        if (modo === 'random') {
+          tipo = i < 4 ? 'cabana' : i < 8 ? 'bancas' : 'paradas';
+        }
+
+        if (tipo === 'cabana' && idxCab < cabPool.length) {
+          const [x, y, z, rotY] = cabPool[idxCab++];
+          const per = crearPersonaIcono(true, esMujer);
+          per.position.set(x, y, z);
+          per.rotation.y = rotY;
+          grupoPersonas.add(per);
+        } else if (tipo === 'bancas' && idxBan < banPool.length) {
+          const [x, y, z, rotY] = banPool[idxBan++];
+          const per = crearPersonaIcono(true, esMujer);
+          per.position.set(x, y, z);
+          per.rotation.y = rotY;
+          grupoPersonas.add(per);
+        } else {
+          const carril = carrilesCaminata[i % carrilesCaminata.length];
+          const per = crearPersonaIcono(false, esMujer);
+          const span = carril.maxX - carril.minX;
+          const x = carril.minX + ((i * 19 + 11) % span);
+          const dir = (i % 4 < 2) ? 1 : -1;
+          per.position.set(x, carril.baseY, carril.z);
+          per.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+          grupoPersonas.add(per);
+          personasAnimadas.push({
+            mesh: per,
+            vel: 0.045 * dir,
+            baseY: carril.baseY,
+            minX: carril.minX,
+            maxX: carril.maxX,
+            fase: i * 0.9
+          });
+        }
+      }
+    };
+
+    document.getElementById('selModoPersonas').addEventListener('change', generarPersonas);
+    generarPersonas();
+
+    window.toggleDeco = (input) => {
+      const key = input.dataset.deco;
+      if (decoGrupos[key]) decoGrupos[key].visible = input.checked;
+    };
+
+    window.setTodasDeco = (estado) => {
+      Object.values(decoGrupos).forEach(g => { g.visible = estado; });
+      document.querySelectorAll('#panel-izq input[data-deco]').forEach(cb => { cb.checked = estado; });
+    };
+
+    window.setModoPared = (modo) => {
+      grupoParedTrasera.visible = (modo === 'cerrado');
+      document.getElementById('btnAbierto').classList.toggle('activo', modo === 'abierto');
+      document.getElementById('btnCerrado').classList.toggle('activo', modo === 'cerrado');
+    };
+
+    window.setCapaPiso = (capa) => {
+      ['btnTodo', 'btnP3', 'btnP2', 'btnP1'].forEach(id => document.getElementById(id).classList.remove('activo'));
+      if (capa === 'todo') {
+        document.getElementById('btnTodo').classList.add('activo');
+        grupoPiso1.visible = grupoPiso2.visible = grupoPiso3.visible = grupoTecho.visible = true;
+        moverCamara(30, 24, 112, 0, 5.5, 0);
+      } else if (capa === 3) {
+        document.getElementById('btnP3').classList.add('activo');
+        grupoPiso1.visible = true; grupoPiso2.visible = true; grupoPiso3.visible = true; grupoTecho.visible = false;
+        moverCamara(0, 66, 20, 0, hPiso * 2, 0);
+      } else if (capa === 2) {
+        document.getElementById('btnP2').classList.add('activo');
+        grupoPiso1.visible = true; grupoPiso2.visible = true; grupoPiso3.visible = false; grupoTecho.visible = false;
+        moverCamara(0, 60, 20, 0, hPiso, 0);
+      } else if (capa === 1) {
+        document.getElementById('btnP1').classList.add('activo');
+        grupoPiso1.visible = true; grupoPiso2.visible = false; grupoPiso3.visible = false; grupoTecho.visible = false;
+        moverCamara(0, 54, 20, 0, 0, 0);
+      }
+    };
+
+    let etiVisible = true;
+    window.toggleEtiquetas = () => {
+      etiVisible = !etiVisible;
+      etiquetas.forEach(s => s.visible = etiVisible);
+    };
+
+    let tAnim = 0;
+    function animate() {
+      requestAnimationFrame(animate);
+      tAnim += 0.08;
+      personasAnimadas.forEach(p => {
+        p.mesh.position.x += p.vel;
+        p.mesh.position.y = p.baseY + Math.abs(Math.sin(tAnim + p.fase)) * 0.06;
+        p.mesh.rotation.y = p.vel > 0 ? Math.PI / 2 : -Math.PI / 2;
+        if (p.mesh.position.x > p.maxX || p.mesh.position.x < p.minX) p.vel *= -1;
+      });
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
